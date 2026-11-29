@@ -129,6 +129,17 @@ button.full { width: 100%; }
 .scene-buttons button.active { background: #2c2230; border-width: 2px; }
 .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; vertical-align: 0; background: #555; }
 .light-list { margin-top: 10px; }
+.light-list .info-pair { border-bottom: 0; padding: 8px 0 0; }
+/* Brightness slider: big thumb for fingers; old WebKit needs the -webkit- pseudo-elements. */
+input.dimmer { display: block; width: 100%; height: 34px; margin: 0; padding: 0; background: transparent; border-bottom: 1px solid #263147; -webkit-appearance: none; appearance: none; }
+input.dimmer::-webkit-slider-runnable-track { height: 6px; background: #3a2618; border: 1px solid #8a5a35; border-radius: 3px; }
+input.dimmer::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: #f5a65b; border: 0; box-shadow: 0 0 8px rgba(245,166,91,.6); }
+input.dimmer.off::-webkit-slider-thumb { background: #6f7d8f; box-shadow: none; }
+input.dimmer:disabled { opacity: .35; }
+input.dimmer:focus { outline: none; }
+.night input.dimmer::-webkit-slider-thumb { background: #a8794e; box-shadow: none; }
+.night input.dimmer::-webkit-slider-runnable-track { background: #1a1510; border-color: #3a2c20; }
+.night input.dimmer { border-color: #1b1e27; }
 
 /* Media */
 .media-art { float: left; width: 140px; max-height: 210px; margin: 0 18px 8px 0; border-radius: 6px; border: 1px solid #33415a; }

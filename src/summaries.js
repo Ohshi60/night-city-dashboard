@@ -163,8 +163,11 @@ function lightsSummary(map, configuredScenes, sceneColors) {
   const lights = lightIds.map((id) => {
     const s = map[id];
     const brightness = attr(s, 'brightness');
+    const modes = attr(s, 'supported_color_modes');
     return {
       id, name: friendly(s, id), available: isAvailable(s), on: isAvailable(s) && s.state === 'on',
+      // Unknown modes (e.g. while offline) count as dimmable so the row doesn't change shape.
+      dimmable: !Array.isArray(modes) || modes.some((m) => m !== 'onoff'),
       brightness: typeof brightness === 'number' ? Math.round(brightness / 255 * 100) : null,
       color: isAvailable(s) && s.state === 'on' ? colorOf(s.attributes) : null
     };

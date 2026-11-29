@@ -5,6 +5,7 @@
   var rendered = {};
   var photoRun = null;
   var media = null;
+  var dragging = false; // a brightness slider is being touched: don't rebuild the lights card under it
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -76,7 +77,7 @@
   // ---- Lights ---------------------------------------------------------------
 
   function renderLights(data) {
-    if (!changed('lights', data)) return;
+    if (dragging || !changed('lights', data)) return;
     var anyOn = false;
     var active = null;
 
@@ -109,8 +110,10 @@
       var row = make('div', 'info-pair');
       row.appendChild(make('span', null, light.name));
       var value = !light.available ? 'OFFLINE' : light.on ? 'ON' + (light.brightness !== null ? ' · ' + light.brightness + '%' : '') : 'OFF';
-      row.appendChild(make('strong', light.available ? '' : 'muted', value));
+      var strong = make('strong', light.available ? '' : 'muted', value);
+      row.appendChild(strong);
       list.appendChild(row);
+      if (light.dimmable) list.appendChild(brightnessSlider(light, strong));
     });
 
     el('lights-off').disabled = !anyOn;
@@ -124,6 +127,33 @@
     orb.style.boxShadow = glow ? '0 0 40px 14px ' + glow : 'none';
     orb.style.opacity = glow ? '0.55' : '0.6';
     text('scene-note', active ? active.name + ' since ' + when(data.activeSince) : anyOn ? 'Pick a scene' : 'Lights are off');
+  }
+
+  // Sends on release only: one HA call per adjustment, not one per pixel of the drag.
+  function brightnessSlider(light, label) {
+    var slider = make('input', 'dimmer' + (light.on ? '' : ' off'));
+    slider.type = 'range';
+    slider.min = '1';
+    slider.max = '100';
+    slider.step = '1';
+    slider.value = String(light.on && light.brightness !== null ? light.brightness : 1);
+    slider.disabled = !light.available;
+    slider.setAttribute('aria-label', light.name + ' brightness');
+    function start() { dragging = true; }
+    function stop() { dragging = false; }
+    slider.ontouchstart = start;
+    slider.onmousedown = start;
+    slider.ontouchend = stop;
+    slider.ontouchcancel = stop;
+    slider.onmouseup = stop;
+    slider.oninput = function () { label.textContent = 'ON · ' + slider.value + '%'; };
+    slider.onchange = function () {
+      dragging = false;
+      rendered.lights = null; // redraw from HA's answer, also if the command fails
+      label.textContent = 'ON · ' + slider.value + '%';
+      action('light.brightness', { light: light.id, brightness: Number(slider.value) });
+    };
+    return slider;
   }
 
   // ---- Now playing ------------------------------------------------------------

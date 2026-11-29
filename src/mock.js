@@ -65,8 +65,8 @@ function createStates(vacuumId) {
     state('scene.neo_noir', iso(40), { friendly_name: 'Neo-noir', entity_id: lights }),
     state('scene.night_city', iso(300), { friendly_name: 'Night city', entity_id: lights }),
     state('scene.work_light', iso(900), { friendly_name: 'Work light', entity_id: lights }),
-    state('light.kontoret_main', 'on', { friendly_name: 'Kontoret_main', brightness: 64, rgb_color: SCENE_RGB['scene.neo_noir'] }),
-    state('light.kontoret_wled', 'unavailable', { friendly_name: 'WLED' }),
+    state('light.kontoret_main', 'on', { friendly_name: 'Kontoret_main', brightness: 64, supported_color_modes: ['color_temp', 'xy'], rgb_color: SCENE_RGB['scene.neo_noir'] }),
+    state('light.kontoret_wled', 'on', { friendly_name: 'WLED', brightness: 180, rgb_color: SCENE_RGB['scene.neo_noir'], supported_color_modes: ['rgbw'] }),
 
     state(vacuumId, 'docked', { friendly_name: 'Ottoto', battery_level: 80 }),
     sensor('status', 'sleeping'),
@@ -123,6 +123,15 @@ function applyAction(states, call) {
         light.state = 'on';
         light.attributes.brightness = SCENE_BRIGHTNESS[scene.entity_id] || 128;
         light.attributes.rgb_color = SCENE_RGB[scene.entity_id];
+      }
+    });
+  } else if (domain === 'light' && service === 'turn_on') {
+    ids.forEach((id) => {
+      const light = byId(id);
+      if (light && light.state !== 'unavailable') {
+        light.state = 'on';
+        light.attributes.brightness = Math.round(data.brightness_pct * 2.55);
+        if (!light.attributes.rgb_color) light.attributes.rgb_color = SCENE_RGB['scene.work_light'];
       }
     });
   } else if (domain === 'light' && service === 'turn_off') {
