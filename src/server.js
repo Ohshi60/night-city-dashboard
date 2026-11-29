@@ -211,13 +211,15 @@ app.post('/api/action', {
     body: {
       type: 'object', additionalProperties: false, required: ['action'],
       properties: {
-        action: { type: 'string', enum: ['scene.activate', 'lights.off'] },
-        scene: { type: 'string', pattern: '^scene\\.[a-z0-9_]+$' }
+        action: { type: 'string', enum: ['scene.activate', 'lights.off', 'light.brightness'] },
+        scene: { type: 'string', pattern: '^scene\\.[a-z0-9_]+$' },
+        light: { type: 'string', pattern: '^light\\.[a-z0-9_]+$' },
+        brightness: { type: 'integer', minimum: 1, maximum: 100 }
       }
     }
   }
 }, async (request, reply) => {
-  const { action, scene } = request.body;
+  const { action, scene, light, brightness } = request.body;
   try {
     const lights = lightsSummary(await loadStates(), config.scenes);
     let call;
@@ -227,6 +229,13 @@ app.post('/api/action', {
         return reply.code(400).send({ error: 'Unknown scene: ' + (scene || '(none)') });
       }
       call = ['scene', 'turn_on', { entity_id: scene }];
+    } else if (action === 'light.brightness') {
+      // Only the dashboard's own lights; this also turns an off light on at that brightness.
+      const target = lights.lights.find((l) => l.id === light);
+      if (!target || !target.dimmable) return reply.code(400).send({ error: 'Unknown light: ' + (light || '(none)') });
+      if (!target.available) return reply.code(409).send({ error: target.name + ' is offline' });
+      if (!brightness) return reply.code(400).send({ error: 'Missing brightness' });
+      call = ['light', 'turn_on', { entity_id: light, brightness_pct: brightness }];
     } else {
       const ids = lights.lights.filter((l) => l.available).map((l) => l.id);
       if (!ids.length) return reply.code(409).send({ error: 'No reachable lights to turn off' });
